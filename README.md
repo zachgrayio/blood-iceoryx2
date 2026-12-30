@@ -41,7 +41,7 @@ cargo build --release --locked -p iceoryx2-ffi-c --no-default-features --feature
 # lib/ in this package, or add its directory to the linker's library search path.
 ```
 
-Declare `Dep { name: "iceoryx2", caps: [.Fs], allow_ffi: true }` and wire
+The install command above approves the three callbacks. `visit.c` copies borrowed node information during enumeration, so only the application needs to provide native access. Wire
 `iceoryx2.Native` at the entry point. Use an existing short, private directory
 and a short, unique prefix shared by all participants. For example:
 

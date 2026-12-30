@@ -36,11 +36,10 @@ pub shareable extern service Native {
     priv fn node_config(node: Handle) -> u64 = "iox2_node_config"
     priv fn config_from_ptr(ptr: u64, storage: u64, mut cfg: Handle) = "iox2_config_from_ptr"
     priv fn clean(kind: i32, id: Handle, cfg: Handle) -> i32 = "iox2_dead_node_try_remove_stale_resources"
-    priv fn node_text(name: u64, mut len: u64) -> u64 = "iox2_node_name_as_chars"
     priv fn copy(@ptr mut dst: [u8], src: u64, len: u64) -> u64 = "memcpy"
     @c_symbol("blood_iox_visit")
     priv fn visitor() -> std.ffi.CFn<u64>
-    priv fn list(kind: i32, cfg: u64, visit: std.ffi.CFn<u64>, mut context: Scan) -> i32 = "iox2_node_list"
+    priv fn list(kind: i32, cfg: u64, visit: std.ffi.CFn<u64>, mut context: Scan) -> i32 = "blood_iox_list"
     priv fn node_id(node: Handle, kind: i32) -> u64 = "iox2_unique_node_id"
     priv fn copy_id(storage: u64, id: u64, mut out: Handle) = "iox2_unique_node_id_clone_from_ptr"
     priv fn id_high(id: Handle) -> u64 = "iox2_unique_node_id_value_high"

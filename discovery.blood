@@ -17,33 +17,21 @@ priv struct Scan {
     priv captured: u64 = 0
 }
 
-priv fn node_name(name: u64) -> Option<str> needs { Native } {
-    if name == 0 { return .None }
-    let len = 0u64
-    let ptr = Native.node_text(name, mut len)
-    if len > 128 || ptr == 0 { return .None }
-    let bytes = [0u8; 128]
-    let _ = Native.copy(mut bytes, ptr, len)
-    try std.text.from_utf8_slice(bytes[0..len])
-}
-
+/// Called synchronously by visit.c. A true result transfers ownership of the
+/// cloned dead-node ID into the scan. No borrowed name escapes the call.
 @c_fn("blood_iox_visit")
-priv fn visit(state: i32, ptr: u64, _exe: u64, name: u64, _config: u64, mut scan: Scan) -> i32 {
-    provide { Native } {
-        if ptr == 0 { scan.failed = true; return 0 }
-        let id = instance(ptr)
-        if scan.target && (scan.high != id.hi || scan.low != id.lo) { return 1 }
-        let status: State = match state { 0 => .Alive, 1 => .Dead, 2 => .Inaccessible, _ => .Undefined }
-        let entry = NodeInfo { state: status, id, name: node_name(name) }
-        let stored = std.hot.try_with_box_mut<Vec<NodeInfo>, ()>(scan.list, |mut rows| rows.push(entry.clone()))
-        if stored is .None { scan.failed = true; return 0 }
-        if scan.target && status == .Dead && scan.captured == 0 {
-            let copy = Handle {}
-            Native.copy_id(0, ptr, mut copy)
-            scan.captured = copy.raw
-        }
+priv fn visit(state: i32, high: u64, low: u64, handle: u64, name: [u8], mut scan: Scan) -> i32 {
+    if scan.failed || (scan.target && (scan.high != high || scan.low != low)) { return 0 }
+    let status: State = match state { 0 => .Alive, 1 => .Dead, 2 => .Inaccessible, _ => .Undefined }
+    let text: Option<str> = if name.is_empty() { .None } else { try std.text.from_utf8_slice(name) }
+    let entry = NodeInfo { state: status, id: std.Uuid { hi: high, lo: low }, name: text }
+    let stored = std.hot.try_with_box_mut<Vec<NodeInfo>, ()>(scan.list, |mut rows| rows.push(entry.clone()))
+    if stored is .None { scan.failed = true; return 0 }
+    if scan.target && status == .Dead && scan.captured == 0 {
+        scan.captured = handle
+        return 1
     }
-    1
+    0
 }
 
 priv fn collect(node: Node, mut scan: Scan) -> Vec<NodeInfo> needs { Native } fails { Error } {
