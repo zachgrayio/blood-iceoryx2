@@ -1,0 +1,24 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: anomalyco/blood/.github/actions/setup-blood@c3b7430d145ebedb7248e0b92a86780d14c8c211 # v0.0.28
+      - name: Build pinned iceoryx2 C ABI
+        run: |
+          src="$RUNNER_TEMP/iceoryx2"
+          git init -q "$src"
+          git -C "$src" fetch --depth 1 https://github.com/zachgrayio/iceoryx2.git 0db91497576c27c48a27bf29db31e1eb4d695762
+          git -C "$src" checkout --detach FETCH_HEAD
+          (cd "$src" && cargo build --locked --release -p iceoryx2-ffi-c --no-default-features --features std)
+          install -Dm644 "$src/target/release/libiceoryx2_ffi_c.a" lib/libiceoryx2_ffi_c.a
+      - run: blood pkg fetch --frozen
+      - run: blood check --frozen
+      - run: blood test --frozen
