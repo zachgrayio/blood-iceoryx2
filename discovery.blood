@@ -2,7 +2,7 @@
 /// active. No pointer, node-list lock or borrowed detail escapes to callers.
 namespace iceoryx2
 
-@derive(Copy, Eq)
+@derive(Copy, Eq, Show)
 pub enum State { Alive, Dead, Inaccessible, Undefined }
 pub struct NodeInfo { pub state: State, pub id: std.Uuid, pub name: Option<str> }
 
@@ -67,9 +67,9 @@ pub fn confirm_dead(node: Node, id: std.Uuid, name: str, cleanup: bool = false) 
     }
 }
 
-@derive(Eq, Copy)
+@derive(Eq, Copy, Show)
 pub enum Pattern { PublishSubscribe, Event, RequestResponse, Blackboard }
-@derive(Eq, Copy)
+@derive(Eq, Copy, Show)
 pub enum Backing { Absent, StaticOnly, Live }
 
 priv fn tag(pattern: Pattern) -> i32 {

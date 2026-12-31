@@ -1,5 +1,11 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -11,6 +17,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: anomalyco/blood/.github/actions/setup-blood@c3b7430d145ebedb7248e0b92a86780d14c8c211 # v0.0.28
+      - uses: anomalyco/blood/.github/actions/install-clang-23@c3b7430d145ebedb7248e0b92a86780d14c8c211 # v0.0.28
+      - run: echo "BLOOD_CC=$(command -v clang-23)" >> "$GITHUB_ENV"
       - name: Build pinned iceoryx2 C ABI
         run: |
           src="$RUNNER_TEMP/iceoryx2"
@@ -19,6 +27,7 @@ jobs:
           git -C "$src" checkout --detach FETCH_HEAD
           (cd "$src" && cargo build --locked --release -p iceoryx2-ffi-c --no-default-features --features std)
           install -Dm644 "$src/target/release/libiceoryx2_ffi_c.a" lib/libiceoryx2_ffi_c.a
-      - run: blood pkg fetch --frozen
+      - run: blood pkg fetch && git diff --exit-code -- package.lock
       - run: blood check --frozen
+      - run: blood lint --frozen
       - run: blood test --frozen
